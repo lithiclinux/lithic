@@ -785,14 +785,14 @@ packages
 		install.overwrite yes
 	package base/kernel-headers
 		install.overwrite yes
-	
+
 	package build/cmake
 		install.overwrite no
 	package python/python3
 		install.overwrite no
 	package build/ninja
 		install.overwrite no
-	
+
 	package base/libc++
 		install.overwrite yes
 	package base/llvm
@@ -808,35 +808,42 @@ packages
 		install.overwrite yes
 	package base/curl
 		install.overwrite yes
+		build.attributes no-zstd no-libpsl
+    package base/rsync
+        install.overwrite yes
+
 	package system/git
 		install.overwrite yes
-	
+
 	package system/pkgconf
 		install.overwrite no
 	package system/shadow-utils
 		install.overwrite no
-	
+
 	package build/meson
 		install.overwrite no
 	package system/gnu-ln
 		install.overwrite yes
 	package system/kmod
 		install.overwrite no
-	
+		build.attributes no-zstd
+
 	package system/e2fsprogs
 		install.overwrite no
-		build.attributes bundled-libuuid bundled-libblkid		
+		build.attributes bundled-libuuid bundled-libblkid
 
 	package system/util-linux
 		install.overwrite no
+		build.attributes no-fdisks no-mount
+
 	package system/linux-firmware
 		install.overwrite no
 
 	package build/m4
-		install.overwrite no	
+		install.overwrite no
 	package build/bison
 		install.overwrite no
-	
+
 	package build/flex
 		install.overwrite no
 	package system/iproute2
