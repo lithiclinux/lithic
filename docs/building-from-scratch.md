@@ -1,43 +1,72 @@
-# Lithic — A Linux Distribution
+# LITHIC — Building From Scratch
 
 ## About
 
-What's Lithic? Lithic is a Linux distribution made from scratch focused to build a minimal and lighweight system. The main libc is musl, with a LLVM toolchain and with the [Knapp-manager.](https://github.com/LithicLinux/knapp-manager)
+LITHIC is a x86_64 Linux distribution made from scratch focused to build a minimal and lighweight system. The main libc is musl, with a LLVM toolchain and with the [knapp-manager](https://github.com/lithiclinux/knapp-manager).
 
 ## Table of contents
 
-- [1.0 Overview](#10-overview)
+- [1.0 Build Overview](#10-build-overview)
 - [2.0 Required tools](#20-required-tools)
 - [3.0 Disk Preparation](#30-disk-preparation)
     - [3.1 Partitioning](#31-partitioning)
     - [3.2 Recommended Tools](#32-recommended-tools)
     - [3.3 ext4 and btrfs](#33-ext4-and-btrfs)
     - [3.4 Mounting](#34-mounting)
-- [4.0 rootfs (Root Filesystem)](#35-roots-root-filesystem)
+- [4.0 rootfs (Root Filesystem)](#40-rootfs-root-filesystem)
 - [5.0 Basic Software](#50-basic-software)
     - [5.1 musl](#51-musl)
     - [5.2 busybox](#52-busybox)
     - [5.3 kernel headers](#53-kernel-headers)
-    - [5.4 libc++](#54-libc++)
-    - [5.5 clang and lld](#55-clang-and-lld)
+    - [5.4 libc++](#54-libc)
+    - [5.5 llvm (clang and lld)](#55-llvm-clang-and-lld)
     - [5.6 make](#56-make)
+- [6.0 Chroot](#60-chroot)
+    - [6.1 Mount pseudo filesystems](#61-mount-pseudo-filesystems)
+    - [6.2 Chroot](#62-chroot)
+    - [6.3 Create clang and busybox symlinks](#63-create-clang-and-busybox-symlinks)
+    - [6.4 DNS](#64-dns)
+- [7.0 knapp requisites](#70-knapp-requisites)
+    - [7.1 zlib](#71-zlib)
+    - [7.2 gettext](#72-gettext)
+    - [7.3 perl](#73-perl)
+    - [7.4 openssl](#74-openssl)
+    - [7.5 curl](#75-curl)
+    - [7.6 cacert.pem](#76-cacertpem)
+    - [7.7 git](#77-git)
+    - [7.8 rsync](#78-rsync)
+- [8.0 knapp, knapp-packages and the base system](#80-knapp-knapp-packages-and-the-base-system)
+    - [8.1 /etc/knapp/profile.knapp](#81-etcknappprofileknapp)
+    - [8.2 /etc/knapp/packages.knapp](#82-etcknapppackagesknapp)
+    - [8.3 Installing the base system](#83-installing-the-base-system)
+- [9.0 System configuration](#90-system-configuration)
+    - [9.1 Users](#91-users)
+    - [9.2 Timezone](#92-timezone)
+    - [9.3 /etc/os-release](#93-etcos-release)
+    - [9.4 /etc/fstab](#94-etcfstab)
+        - [9.4.1 ext4](#941-ext4)
+        - [9.4.2 btrfs](#942-btrfs)
+    - [9.5 /etc/shells](#95-etcshells)
+    - [9.6 /etc/profile](#96-etcprofile)
+- [10. What's next?](#10-whats-next)
 
 ## 1.0 Build Overview
 
 ```mermaid
-flowchar TD
+flowchart TD
     A[Boot on the ISO] --> B[Partionate the disk]
     B --> C[Filesystem Formatting]
     C --> D[Mount the partition table]
     D --> E[Clone the Lithic repository]
-    E --> F[Fetch all the required packages to install Knapp]
+    E --> F[Fetch all required software]
     F --> G[Install the basic software required to chroot]
-    G --> H[Chroot and install every package required by Knapp]
-    H --> I[Install Knapp]
-    I --> J[Configure Knapp and install the base system]
+    G --> H[Chroot and install every package required by knapp]
+    H --> I[Install knapp]
+    I --> J[Configure knapp and install the base system]
     J --> K[Compile the init, kernel and bootloader]
     K --> L[Boot]
 ```
+
 ## 2.0 Required Tools
 
 This guide assumes a musl libc system, so you must use ISO already shipped with a musl. You will also need a internet connection, as the packages are downloaded during the building process, and also the following tools on the host system:
@@ -67,7 +96,7 @@ The additionally home partition is recommended for a bare metal installation, I 
 
 Swap is never good, if you still want a swap partition I would suggest around 4GiB. But, if your disk space is limited, use around 2GiB or simple don't use it.
 
-#### ESP Partition
+#### ESP Partition (/boot/efi)
 
 The ESP — EFI System Partition — normally is located at ```/boot/efi```, and also has a recommeded size about 128MiB to 256MiB. Yet, if you don't have a limited disk storage, I recommend around 512MiB to 1GiB.
 
@@ -266,11 +295,16 @@ mkfs.fat -F32 /dev/sda1
 mkswap /dev/sda2 && swapon /dev/sda2
 ```
 
-Create a ext4 filesystem:
+Create the root ext4 filesystem:
 
 ```sh
 mkfs.ext4 /dev/sda3
-mkfs.ext4 /dev/sda4 # if you created a home partition
+```
+
+For a separately home partition:
+
+```sh
+mkfs.ext4 /dev/sda4
 ```
 
 #### btrfs
@@ -291,11 +325,21 @@ mkfs.btrfs /dev/sda3
 mount /dev/sda3 /mnt/
 ```
 
-Create root and home subvolumes:
+Create the root subvolumes:
 
 ```sh
 btrfs subvolume create /mnt/@
+```
+
+For a separately home subvolume:
+
+```
 btrfs subvolume create /mnt/@home
+```
+
+Umount:
+
+```sh
 umount /mnt
 ```
 
@@ -370,7 +414,7 @@ e.g., if `$LIT/usr/lib` was a absolute symlink to `/usr/lib`, musl would install
 **Final Directory Structure**:
 
 ```text
-/tmp/LIT
+/mnt/LIT
 ├── bin -> usr/bin
 ├── boot
 │   └── efi
@@ -396,12 +440,12 @@ e.g., if `$LIT/usr/lib` was a absolute symlink to `/usr/lib`, musl would install
 
 ```sh
 cd
-git clone https://github.com/hltloop
-cd lithic-linux
+git clone https://github.com/lithiclinux/lithic
+cd lithic
 scripts/01-check-commands.sh && scripts/02-fetch-sources.sh
 ```
 
-P.S. You can also get the software by yourself if desired.
+P.S. You can also get the software by yourself if desired, and if any source fails, you can edit `02-fetch-sources.sh` to add more sources as a fallback.
 
 ### Building
 
@@ -436,7 +480,6 @@ ln -sf busybox $LIT/usr/bin/sh
 
 - `sed -i 's|CONFIG_TC=y|CONFIG_TC=n|' .config`: Fixes the bug 15934 (TCA_CBS_MAX).
 - `sed -i 's|# CONFIG_STATIC is not set|CONFIG_STATIC=y|' .config`: Even if this is optionally, I highly recommend to enable static, mostly because if the libc breaks, we still have a shell to fix everything.
-
 
 #### 5.3 kernel headers
 
@@ -481,7 +524,7 @@ DESTDIR=$LIT ninja install-cxx install-cxxabi install-unwind install-compiler-rt
 
 When the compiler turns the code into machine code, some instruction are **not** turned into a single CPU instruction, some instructions such dividing 128-bit integers, are turned into functions calls (like `__divi3`). And those calls must exist on a library. There's also `crtbegin.o` and `crtend.o`, that are linked together on the file at the end.
 
-### 5.5 clang and lld
+### 5.5 llvm (clang and lld)
 
 ```sh
 cd $LIT/tools/llvm-project-23.1.7.src
@@ -503,8 +546,8 @@ cmake -S llvm -B build -G Ninja \
 	-DLLVM_USE_LINKER=lld \
 	-DLLVM_TARGETS_TO_BUILD=X86
 cd build
-
 ninja -j$(nproc)
+
 DESTDIR=$LIT ninja install
 ```
 
@@ -514,16 +557,18 @@ DESTDIR=$LIT ninja install
 
 ```sh
 cd $LIT/tools
-tar xf make-4.4.tar.gz
+tar xvf make-4.4.tar.gz
 cd make-4.4/
+
 ./configure --prefix=/usr
 make -j$(nproc)
+
 install -m 755 make $LIT/usr/bin/make
 ```
 
-## 8.0 Chroot
+## 6.0 Chroot
 
-### 8.1 Prepare and chroot
+### 6.1 Mount pseudo filesystems
 
 ```sh
 cd $LIT
@@ -533,16 +578,24 @@ mount --make-rslave dev/
 mount -t proc proc proc/
 mount -t sysfs sysfs sys/
 mount -t tmpfs tmpfs run/
-chroot $LIT /bin/sh
 ```
 
-### 8.2 Create clang and busybox symlinks
+### 6.2 Chroot
 
 ```sh
-busybox --install /bin
+chroot $LIT /bin/sh
+export PS1='(chroot) $ '
+```
+
+### 6.3 Create clang and busybox symlinks
+
+```sh
+busybox --install -s /bin
 
 ln -sfv clang /usr/bin/cc
+ln -sfv clang /usr/bin/gcc
 ln -sfv clang++ /usr/bin/c++
+ln -sfv clang++ /usr/bin/g++
 ln -sfv clang-cpp /usr/bin/cpp
 
 ln -sfv llvm-ar /usr/bin/ar
@@ -565,7 +618,7 @@ ln -sfv /usr/lib/linux/clang_rt.crtbegin-x86_64.o "$d/clang_rt.crtbegin.o"
 ln -sfv /usr/lib/linux/clang_rt.crtend-x86_64.o "$d/clang_rt.crtend.o"
 ```
 
-#### 8.3 DNS
+#### 6.4 DNS
 
 ```sh
 cat > /etc/resolv.conf << 'EOF'
@@ -574,78 +627,368 @@ nameserver 8.8.8.8
 EOF
 ```
 
-### 9 Zorn requisites
+### 7.0 Zorn requisites
 
-#### 9.1 zlib
+#### 7.1 zlib
 ```sh
 cd /tools
-tar xf zlib-1.4.tar.gz
+tar xvf zlib-1.4.tar.gz
 cd zlib-1.4
+
 ./configure --prefix=/usr
 make -j$(nproc)
+
 make install
 ```
-#### 9.2 gettext
+#### 7.2 gettext
 
 ```sh
 cd /tools
-tar xf gettext-1.0.tar.gz
+tar xvf gettext-1.0.tar.gz
 cd gettext-1.0
+
 ./configure --prefix=/usr --disable-shared
 make -j$(nproc)
+
 make install
 ```
 
-#### 9.4 perl
+#### 7.3 perl
+
 ```sh
 cd /tools
-tar xf perl-5.44.0.tar.gz
+tar xvf perl-5.44.0.tar.gz
 cd perl-5.44.0/
+
 ./configure.gnu --prefix=/usr
 sed -i 's|"$| -D_GNU_SOURCE"|' cflags
 make -j$(nproc)
+
 make install
 ```
-#### 9.5 openssl
+
+- `sed -i 's|"$| -D_GNU_SOURCE"|' cflags`: Fix error `call to undeclared function 'eaccess'`.
+
+#### 7.4 openssl
 
 ```sh
 cd /tools
-tar xf openssl-4.1.1.tar.gz
+tar xvf openssl-4.1.1.tar.gz
 cd openssl-4.1.1
+
 CC=clang ./Configure --prefix=/usr
 make -j$(nproc)
+
 make install
 ```
-#### 9.6 curl
+
+#### 7.5 curl
 
 ```sh
 cd /tools
-tar xf curl-8.21.0.tar.xz
+tar xvf curl-8.21.0.tar.xz
 cd curl-8.21.0
+
 ./configure --prefix=/usr --with-openssl --without-libpsl
 make -j$(nproc)
+
 make install
 ```
-#### 9.7 cacert.pem
+
+#### 7.6 cacert.pem
+
 ```sh
 mkdir -p /etc/ssl/certs/
 mv /tools/cacert.pem /etc/ssl/certs/cacert.pem
 export CURL_CA_BUNDLE=/etc/ssl/certs/cacert.pem
 ```
-#### 9.3 git
+
+#### 7.7 git
 
 ```sh
 cd /tools
-tar xf git-2.55.0.tar.xz
+tar xvf git-2.55.0.tar.xz
 cd git-2.55.0
+
 ./configure --prefix=/usr --with-curl
 make NO_RUST=1 -j$(nproc)
+
 make NO_RUST=1 install
+mkdir -p /usr/etc
+git config --system http.sslCAInfo /etc/ssl/certs/cacert.pem
 ```
-## 10. Zorn
+
+#### 7.8 rsync
+
+```sh
+cd /tools
+tar xvf rsync-3.5.2.tar.gz
+cd rsync-3.5.2
+
+./configure --prefix=/usr \
+	--disable-xxhash \
+	--disable-zstd \
+	--disable-lz4 \
+	--disable-idn 
+sed -i "563s|\"unsafe\"|'unsafe'|" rsync.1.md
+sed -i "708s|\"log file\"|'log file'|; 709s|\"log format\"|'log format'|" rsync.1.md
+make -j$(nproc)
+
+make install
+```
+
+## 8.0 knapp, knapp-packages and the base system
+
+After all those packages, is time to download knapp-manager. From now on, every package is going to be decided by `/etc/knapp/packages.knapp`. Also if you don't have read yet the [knapp-manager](https://github.com/lithiclinux/knapp-manager) documentation, I **highly** recommend reading it.
 
 ```sh
 cd
-git clone https://github.com/hltloop/zorn-manager
+git clone https://github.com/lithiclinux/knapp-manager
+cd knapp-manager
+./install.sh
+
+cd
+git clone https://github.com/lithiclinux/knapp-packages
+cd knapp-packages
+./install.sh
+```
+
+### 8.1 /etc/knapp/profile.knapp
+
+The `/etc/knapp/profile.knapp` is where the system configuration will be done. Options such as: installation prefix, c compiler, c++ compiler, cflags, cxxflags, hostname and jobs are defined there.
+
+**Example**:
+
+```knapp
+main
+{
+	linux.hostname Lithic
+
+	build.prefix /usr
+	
+	build.c.compiler clang
+	build.c.flags -O2 -march=native
+	
+	build.cxx.compiler clang++	
+	build.cxx.flags -O2 -march=native -stdlib=libc++
+	build.jobs 12
+}
+```
+
+### 8.2 /etc/knapp/packages.knapp
+
+Finally the ```/etc/knapp/packages.knapp```. This configuration file is where you declare each one of your packages and knapp install they. 
+
+```knapp
+packages
+{
+	package base/musl
+		install.overwrite yes
+	package base/busybox
+		install.overwrite yes
+	package base/kernel-headers
+		install.overwrite yes
+	
+	package build/cmake
+		install.overwrite no
+	package python/python3
+		install.overwrite no
+	package build/ninja
+		install.overwrite no
+	
+	package base/libc++
+		install.overwrite yes
+	package base/llvm
+		install.overwrite yes
+
+	package lib/zlib
+		install.overwrite yes
+	package system/perl
+		install.overwrite yes
+	package system/gettext
+		install.overwrite yes
+	package lib/openssl
+		install.overwrite yes
+	package base/curl
+		install.overwrite yes
+	package system/git
+		install.overwrite yes
+	
+	package system/pkgconf
+		install.overwrite no
+	package system/shadow-utils
+		install.overwrite no
+	
+	package build/meson
+		install.overwrite no
+	package system/gnu-ln
+		install.overwrite yes
+	package system/kmod
+		install.overwrite no
+	
+	package system/e2fsprogs
+		install.overwrite no
+		build.attributes bundled-libuuid bundled-libblkid		
+
+	package system/util-linux
+		install.overwrite no
+	package system/linux-firmware
+		install.overwrite no
+
+	package build/m4
+		install.overwrite no	
+	package build/bison
+		install.overwrite no
+	
+	package build/flex
+		install.overwrite no
+	package system/iproute2
+		install.overwrite no
+	package system/tzdata
+		install.overwrite no
+}
+```
+
+P.S. This is a `packages.knapp` **template**. Please see the `knapp-info` for each package to choose each `build.attributes` yourself.
+
+### 8.3 Installing the base system
+
+After updating `/etc/knapp/profile.knapp` run:
+
+```sh
+knapp-converge
+```
+
+And after update `/etc/knapp/package.knapp` run:
+
+```sh
+knapp-packages
+```
+
+## 9.0 System configuration
+
+Now that the base system is installed, is time to configure such things as users, `os-release` and timezone.
+
+### 9.1 Users
+
+Create `/etc/passwd` and `/etc/group`:
+
+```sh
+echo 'root:x:0:0:root:/root:/bin/sh' > /etc/passwd
+echo 'root:x:0:' > /etc/group
+passwd root
+```
+
+Optionally create your user:
 
 ```
+useradd -m -U YOUR_USER
+passwd YOUR_USER
+```
+
+### 9.2 Timezone
+
+Create `/etc/localtime`, `/etc/timezone` and `/etc/hosts`:
+
+```sh
+ln -sf /usr/share/zoneinfo/America/Fortaleza /etc/localtime
+echo "America/Fortaleza" > /etc/timezone
+cat <<EOF > /etc/hosts
+127.0.0.1 localhost
+::1 localhost
+EOF
+```
+
+### 9.3 /etc/os-release
+
+The `/etc/os-release` is a system identification file that provides information about the operating system, such as its name, ID, version and more.
+
+```sh
+cat <<EOF > /etc/os-release
+NAME="LITHIC"
+ID="lithic"
+PRETTY_NAME="LITHIC x86-64"
+VERSION="0.1"
+VERSION_ID="0.1"
+HOME_URL="https://github.com/lithiclinux/"
+EOF
+```
+
+### 9.4 /etc/fstab
+
+The `/etc/fstab` is a configuration file that defines which partitions should be mounted, their mount points, filesystem options and mount options.
+#### 9.4.1 ext4
+
+```sh
+cat <<EOF > /etc/fstab
+# <file system>  <mount point>  <type>  <options>  <dump>  <pass>
+/dev/sda1        /boot          vfat    defaults   0       2
+/dev/sda2        none           swap    sw         0       0
+/dev/sda3        /              ext4    defaults   1       1
+EOF
+```
+
+#### 9.4.2 btrfs
+
+When using btrfs filesystems, we should mount the subvolumes:
+
+```sh
+cat <<EOF > /etc/fstab
+# <file system>  <mount point>  <type>  <options>              <dump>  <pass>
+/dev/sda1        /boot          vfat    defaults               0       2
+/dev/sda2        none           swap    sw                     0       0
+/dev/sda3        /home          btrfs   defaults,subvol=@      0       0
+EOF
+```
+
+**P.S**. Do yourself a favor and use UUIDs from blkid instead of device paths.
+
+### 9.5 /etc/shells
+
+The `/etc/shells` is a configuration file that list the available shells in the system. Also used to determine which shells are valid to user accounts.
+
+```sh
+cat <<EOF > /etc/shells
+/bin/sh
+/bin/ash
+EOF
+```
+
+### 9.6 /etc/profile
+
+The `/etc/profile` is system-wide shell configuration file executed by login shells. Commonly used to initialize environment variables and configure the `PATH`.
+
+```sh
+cat <<EOF > /etc/profile
+# /etc/profile
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PKG_CONFIG_PATH="/usr/lib64/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig:/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig"
+export MANPATH="/usr/usr/local/share/man"
+
+export SHELL=/bin/sh
+export EDITOR=vi
+
+umask 22
+
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+
+# .profile
+
+if [ -f "$HOME/.profile" ]; then
+	. "$HOME/.profile"
+fi
+
+export PS1="$(id -un)@$(hostname)$ "
+EOF
+```
+
+## 10. What's next?
+
+This guide only covers up to this point, that means that the init, kernel and bootloader are left to the user.
+
+And since LITHIC follows a Linux from Scratch-like approach, the integration should be relative straightforward. You are free to choose what you want.
+
+The system is yours.
+
+P.S. When compiling the kernel, you will want `system/xz-utils` and `lib/elfutils` with their dependencies: `lib/argp-standalone`, `build/autoconf`, `build/automake`, `build/libtool`, `lib/musl-obstack`, `lib/musl-fts` and `lib/elfutils`. Also, don't forget to enable `install.overwrite` on xz-utils, since we already have the `busybox xz`.
