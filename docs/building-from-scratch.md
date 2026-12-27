@@ -52,8 +52,6 @@ LITHIC is a x86_64 Linux distribution made from scratch focused to build a minim
 
 ## 1.0 Build Overview
 
-## 1.0 Build Overview
-
 1. Boot on the ISO
 2. [Partition the disk](#31-partitioning)
 3. [Format the filesystems](#33-ext4-and-btrfs)
