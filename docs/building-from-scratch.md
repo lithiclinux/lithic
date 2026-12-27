@@ -809,8 +809,8 @@ packages
 	package base/curl
 		install.overwrite yes
 		build.attributes no-zstd no-libpsl
-    package base/rsync
-        install.overwrite yes
+	package base/rsync
+		install.overwrite yes
 
 	package system/git
 		install.overwrite yes
