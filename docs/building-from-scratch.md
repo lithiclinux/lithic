@@ -52,20 +52,19 @@ LITHIC is a x86_64 Linux distribution made from scratch focused to build a minim
 
 ## 1.0 Build Overview
 
-```mermaid
-flowchart TD
-    A[Boot on the ISO] --> B[Partionate the disk]
-    B --> C[Filesystem Formatting]
-    C --> D[Mount the partition table]
-    D --> E[Clone the Lithic repository]
-    E --> F[Fetch all required software]
-    F --> G[Install the basic software required to chroot]
-    G --> H[Chroot and install every package required by knapp]
-    H --> I[Install knapp]
-    I --> J[Configure knapp and install the base system]
-    J --> K[Compile the init, kernel and bootloader]
-    K --> L[Boot]
-```
+## 1.0 Build Overview
+
+1. Boot on the ISO
+2. [Partition the disk](#31-partitioning)
+3. [Format the filesystems](#33-ext4-and-btrfs)
+4. [Mount the partitions](#34-mounting)
+5. [Create the root filesystem](#40-rootfs-root-filesystem)
+6. [Fetch the sources and build the basic software](#50-basic-software)
+7. [Chroot](#60-chroot)
+8. [Build the packages required by knapp](#70-knapp-requisites)
+9. [Install knapp and the base system](#80-knapp-knapp-packages-and-the-base-system)
+10. [Configure the system](#90-system-configuration)
+11. [Compile the init, kernel and bootloader, then boot](#10-whats-next)
 
 ## 2.0 Required Tools
 
