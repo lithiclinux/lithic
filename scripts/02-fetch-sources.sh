@@ -38,6 +38,7 @@ fetch_sources()
 # links
 
 MUSL_SOURCES="
+https://mirror4.lzu.edu.cn/buildroot/musl/musl-1.2.6.tar.gz
 https://musl.libc.org/releases/musl-1.2.6.tar.gz
 "
 BUSYBOX_SOURCES="
