@@ -449,7 +449,7 @@ P.S. You can also get the software by yourself if desired, and if any source fai
 
 ### Building
 
-#### 5.1 musl
+### 5.1 musl
 
 ```sh
 cd $LIT/tools
@@ -462,7 +462,7 @@ make -j$(nproc)
 make DESTDIR=$LIT install
 ```
 
-#### 5.2 busybox
+### 5.2 busybox
 
 ```sh
 cd $LIT/tools
@@ -481,7 +481,7 @@ ln -sf busybox $LIT/usr/bin/sh
 - `sed -i 's|CONFIG_TC=y|CONFIG_TC=n|' .config`: Fixes the bug 15934 (TCA_CBS_MAX).
 - `sed -i 's|# CONFIG_STATIC is not set|CONFIG_STATIC=y|' .config`: Even if this is optionally, I highly recommend to enable static, mostly because if the libc breaks, we still have a shell to fix everything.
 
-#### 5.3 kernel headers
+### 5.3 kernel headers
 
 ```sh
 cd $LIT/tools
@@ -494,7 +494,7 @@ find usr/include -type f ! -name '*.h' -delete
 
 cp -rv usr/include $LIT/usr
 ```
-#### 5.4 libc++
+### 5.4 libc++
 
 ```sh
 cd $LIT/tools/
@@ -553,7 +553,7 @@ DESTDIR=$LIT ninja install
 
 - `-DLLVM_ENABLE_ZLIB=OFF` and `-DLLVM_ENABLE_ZSTD=OFF`: Both prevent the clang to be linked against the host **zlib** annd **zstd**.
 
-#### 5.6 make
+### 5.6 make
 
 ```sh
 cd $LIT/tools
@@ -618,7 +618,7 @@ ln -sfv /usr/lib/linux/clang_rt.crtbegin-x86_64.o "$d/clang_rt.crtbegin.o"
 ln -sfv /usr/lib/linux/clang_rt.crtend-x86_64.o "$d/clang_rt.crtend.o"
 ```
 
-#### 6.4 DNS
+### 6.4 DNS
 
 ```sh
 cat > /etc/resolv.conf << 'EOF'
@@ -627,9 +627,9 @@ nameserver 8.8.8.8
 EOF
 ```
 
-### 7.0 Zorn requisites
+## 7.0 knapp requisites
 
-#### 7.1 zlib
+### 7.1 zlib
 ```sh
 cd /tools
 tar xvf zlib-1.4.tar.gz
@@ -640,7 +640,7 @@ make -j$(nproc)
 
 make install
 ```
-#### 7.2 gettext
+### 7.2 gettext
 
 ```sh
 cd /tools
@@ -653,7 +653,7 @@ make -j$(nproc)
 make install
 ```
 
-#### 7.3 perl
+### 7.3 perl
 
 ```sh
 cd /tools
@@ -669,7 +669,7 @@ make install
 
 - `sed -i 's|"$| -D_GNU_SOURCE"|' cflags`: Fix error `call to undeclared function 'eaccess'`.
 
-#### 7.4 openssl
+### 7.4 openssl
 
 ```sh
 cd /tools
@@ -682,7 +682,7 @@ make -j$(nproc)
 make install
 ```
 
-#### 7.5 curl
+### 7.5 curl
 
 ```sh
 cd /tools
@@ -695,7 +695,7 @@ make -j$(nproc)
 make install
 ```
 
-#### 7.6 cacert.pem
+### 7.6 cacert.pem
 
 ```sh
 mkdir -p /etc/ssl/certs/
@@ -703,7 +703,7 @@ mv /tools/cacert.pem /etc/ssl/certs/cacert.pem
 export CURL_CA_BUNDLE=/etc/ssl/certs/cacert.pem
 ```
 
-#### 7.7 git
+### 7.7 git
 
 ```sh
 cd /tools
@@ -718,7 +718,7 @@ mkdir -p /usr/etc
 git config --system http.sslCAInfo /etc/ssl/certs/cacert.pem
 ```
 
-#### 7.8 rsync
+### 7.8 rsync
 
 ```sh
 cd /tools
@@ -859,7 +859,7 @@ After updating `/etc/knapp/profile.knapp` run:
 knapp-converge
 ```
 
-And after update `/etc/knapp/package.knapp` run:
+And after update `/etc/knapp/packages.knapp` run:
 
 ```sh
 knapp-packages
@@ -922,7 +922,7 @@ The `/etc/fstab` is a configuration file that defines which partitions should be
 ```sh
 cat <<EOF > /etc/fstab
 # <file system>  <mount point>  <type>  <options>  <dump>  <pass>
-/dev/sda1        /boot          vfat    defaults   0       2
+/dev/sda1        /boot/efi      vfat    defaults   0       2
 /dev/sda2        none           swap    sw         0       0
 /dev/sda3        /              ext4    defaults   1       1
 EOF
@@ -935,9 +935,9 @@ When using btrfs filesystems, we should mount the subvolumes:
 ```sh
 cat <<EOF > /etc/fstab
 # <file system>  <mount point>  <type>  <options>              <dump>  <pass>
-/dev/sda1        /boot          vfat    defaults               0       2
+/dev/sda1        /boot/efi      vfat    defaults               0       2
 /dev/sda2        none           swap    sw                     0       0
-/dev/sda3        /home          btrfs   defaults,subvol=@      0       0
+/dev/sda3        /              btrfs   defaults,subvol=@      0       0
 EOF
 ```
 
@@ -959,11 +959,11 @@ EOF
 The `/etc/profile` is system-wide shell configuration file executed by login shells. Commonly used to initialize environment variables and configure the `PATH`.
 
 ```sh
-cat <<EOF > /etc/profile
+cat <<'EOF' > /etc/profile
 # /etc/profile
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export PKG_CONFIG_PATH="/usr/lib64/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig:/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig"
-export MANPATH="/usr/usr/local/share/man"
+export MANPATH="/usr/local/share/man"
 
 export SHELL=/bin/sh
 export EDITOR=vi
@@ -991,4 +991,4 @@ And since LITHIC follows a Linux from Scratch-like approach, the integration sho
 
 The system is yours.
 
-P.S. When compiling the kernel, you will want `system/xz-utils` and `lib/elfutils` with their dependencies: `lib/argp-standalone`, `build/autoconf`, `build/automake`, `build/libtool`, `lib/musl-obstack`, `lib/musl-fts` and `lib/elfutils`. Also, don't forget to enable `install.overwrite` on xz-utils, since we already have the `busybox xz`.
+P.S. When compiling the kernel, you will want `system/xz-utils` and `lib/elfutils` with their dependencies: `lib/argp-standalone`, `build/autoconf`, `build/automake`, `build/libtool`, `lib/musl-obstack` and `lib/musl-fts`. Also, don't forget to enable `install.overwrite` on xz-utils, since we already have the `busybox xz`.
