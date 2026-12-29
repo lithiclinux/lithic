@@ -86,7 +86,7 @@ https://www.kernel.org/pub/software/scm/git/git-2.55.0.tar.xz
 "
 
 RSYNC_SOURCES="
-https://download.samba.org/pub/rsync/rsync-3.5.2.tar.gz
+https://download.samba.org/pub/rsync/src/rsync-3.5.2.tar.gz
 "
 
 # checking and creating sources directory
