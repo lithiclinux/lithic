@@ -66,9 +66,9 @@ LITHIC is a x86_64 Linux distribution made from scratch focused to build a minim
 
 ## 2.0 Required Tools
 
-This guide assumes a musl libc system, so you must use ISO already shipped with a musl. You will also need a internet connection, as the packages are downloaded during the building process, and also the following tools on the host system:
+This guide assumes a musl libc system, so you must use a ISO already shipped with a musl. You will also need a internet connection, as the packages are downloaded during the building process, and also the following tools on the host system:
 
-- git (Used to clone the Lithic Github repository).
+- git (Used to clone the LITHIC Github repository).
 - curl (Used by the tarball fetching script).
 - tar (Build)
 - make (Build)
