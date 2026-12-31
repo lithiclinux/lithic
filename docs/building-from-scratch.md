@@ -811,6 +811,7 @@ packages
 		build.attributes no-zstd no-libpsl
 	package base/rsync
 		install.overwrite yes
+		build.attributes no-zstd		
 
 	package system/git
 		install.overwrite yes
