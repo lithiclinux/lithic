@@ -785,6 +785,8 @@ packages
 		install.overwrite yes
 	package base/kernel-headers
 		install.overwrite yes
+	package base/make
+		install.overwrite yes
 
 	package build/cmake
 		install.overwrite no
@@ -811,7 +813,7 @@ packages
 		build.attributes no-zstd no-libpsl
 	package base/rsync
 		install.overwrite yes
-		build.attributes no-zstd		
+		build.attributes no-zstd
 
 	package system/git
 		install.overwrite yes
