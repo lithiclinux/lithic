@@ -809,8 +809,8 @@ packages
 	package lib/openssl
 		install.overwrite yes
 	package system/ca-certificates
-        install.overwrite yes
-    package base/curl
+		install.overwrite yes
+	package base/curl
 		install.overwrite yes
 		build.attributes no-zstd no-libpsl
 	package base/rsync
