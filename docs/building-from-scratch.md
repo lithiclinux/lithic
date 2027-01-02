@@ -785,7 +785,7 @@ packages
 		install.overwrite yes
 	package base/kernel-headers
 		install.overwrite yes
-	package base/make
+	package build/make
 		install.overwrite yes
 
 	package build/cmake
